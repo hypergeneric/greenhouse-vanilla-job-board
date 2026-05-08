@@ -261,7 +261,7 @@ A minimal template can be used when you do not need the interactive metadata dis
 </script>
 ```
 
-## B
+## Browser support
 
 The implementation uses modern browser APIs, including:
 
