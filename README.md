@@ -1,70 +1,70 @@
 # Greenhouse Vanilla JS
 
-A small vanilla JavaScript front-end for Greenhouse job boards.
-
-This project is meant to be a practical example of how far you can get with plain JavaScript before reaching for a framework. It fetches jobs from the Greenhouse Job Board API, renders a searchable/filterable job listing, supports job detail pages, preserves simple URL filters, and lets you expose arbitrary Greenhouse metadata fields as filters and columns.
-
-## Why
-
-A lot of front-end work is still just orchestration:
-
-* fetch some JSON
-* normalize the data
-* render a modest interface
-* wire up search and filters
-* preserve enough URL state to make the UI shareable
-
-For that kind of prototype, vanilla JavaScript is often enough. This repo is not trying to replace Greenhouse. It is a lightweight custom presentation layer for the public job board data.
+A lightweight vanilla JavaScript front-end for Greenhouse job boards.
 
 ## Features
 
-* No framework dependency
-* No jQuery dependency
-* Fetches public Greenhouse job board JSON
-* Renders a job listing
+* Fetches public Greenhouse job board data
+* Renders job listings
 * Renders job detail views
-* Search support
-* Location filtering
-* Configurable metadata filters and columns
-* Query-string filter state
-* Greenhouse `gh_src` tracking preservation
-* Optional debug logging
-* Apply links route back to the Greenhouse-hosted application flow
-* Demo page can inspect a board token and discover available metadata fields
+* Searches job titles
+* Filters by location
+* Supports configurable Greenhouse metadata filters and columns
+* Preserves query-string filter state
+* Preserves Greenhouse `gh_src` tracking values
+* Supports custom or Greenhouse iframe job detail rendering
+* Links application actions back to Greenhouse-hosted apply pages
+* Includes an optional interactive demo for inspecting metadata fields
 
 ## Files
 
 ```text
 index.html
-	Interactive demo/playground.
-	Enter a board token, inspect available metadata fields, select the fields to expose, and run the board locally.
+	Interactive demo page.
+	Accepts a board token, discovers metadata fields, and saves selected fields to localStorage.
+
+barebones.html
+	Minimal implementation example.
+	Uses placeholder values such as YOUR_TOKEN and YOUR_META_FIELD_1.
 
 greenhouse-jobs.js
-	Reusable vanilla JavaScript class.
-	Handles fetching, normalizing, rendering, filtering, and job detail views.
+	Reusable JavaScript class.
+	Handles fetching, normalization, rendering, filtering, and job detail views.
 ```
 
 ## Quick start
 
-Clone the repo and serve the files from a local web server.
+Serve the files from a local web server:
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Then open:
+Open:
 
 ```text
 http://localhost:8080
 ```
 
-Enter a Greenhouse board token, such as the value used in a Greenhouse board URL:
+Enter a Greenhouse board token. You can also pass the token in the URL:
 
 ```text
-https://boards.greenhouse.io/{boardToken}
+http://localhost:8080/?boardtoken=acme
 ```
 
-The demo page will fetch that board, inspect available metadata fields, and let you choose which fields to expose as filters and listing columns.
+When `boardtoken` is present, the demo resets the saved metadata selection, saves the new token to `localStorage`, and loads that board.
+
+For a board URL like this:
+
+```text
+https://boards.greenhouse.io/acme
+```
+
+The board token is:
+
+```text
+acme
+```
 
 ## Basic usage
 
@@ -87,6 +87,7 @@ new GreenhouseJobs({
 	boardToken: 'your-board-token',
 	root: '#grnhse_app',
 	jobsPath: '/jobs/',
+	jobDetailRender: 'custom',
 	metaFields: [
 		{
 			key: 'businessUnit',
@@ -106,47 +107,22 @@ new GreenhouseJobs({
 }).init();
 ```
 
-## Configuration
+## Options
 
-### `boardToken`
+| Option            | Type      | Default         | Description                                                  |
+| ----------------- | --------- | --------------- | ------------------------------------------------------------ |
+| `boardToken`      | `string`  | `''`            | Greenhouse board token. Required.                            |
+| `root`            | `string`  | `'#grnhse_app'` | Selector for the element where the job board renders.        |
+| `jobsPath`        | `string`  | `'/jobs/'`      | Path used by the “View All Jobs” link on detail views.       |
+| `jobDetailRender` | `string`  | `'custom'`      | Detail rendering mode. Supports `'custom'` or `'iframe'`.    |
+| `debounceMs`      | `number`  | `250`           | Debounce delay for title search.                             |
+| `debug`           | `boolean` | `false`         | Enables lightweight console logging.                         |
+| `metaFields`      | `array`   | `[]`            | Greenhouse metadata fields to expose as filters and columns. |
+| `labels`          | `object`  | See source      | UI labels.                                                   |
 
-The Greenhouse board token.
+## Metadata fields
 
-```js
-boardToken: 'your-board-token'
-```
-
-For a board URL like this:
-
-```text
-https://boards.greenhouse.io/acme
-```
-
-The token is:
-
-```text
-acme
-```
-
-### `root`
-
-The selector for the element where the job board should render.
-
-```js
-root: '#grnhse_app'
-```
-
-### `jobsPath`
-
-The URL path used for the main jobs listing. This is used by the “View All Jobs” link on job detail views.
-
-```js
-jobsPath: '/jobs/'
-```
-
-### `metaFields`
-
-An array of Greenhouse metadata fields to expose as filters and listing columns.
+Greenhouse metadata fields vary by board. Use `metaFields` to expose specific metadata values as filters and columns.
 
 ```js
 metaFields: [
@@ -160,68 +136,157 @@ metaFields: [
 ]
 ```
 
-Each field supports:
+| Property   | Description                                                  |
+| ---------- | ------------------------------------------------------------ |
+| `key`      | Internal key used by the JavaScript class. Prefer camelCase. |
+| `name`     | Exact metadata field name from Greenhouse.                   |
+| `label`    | Column/detail label shown in the UI.                         |
+| `allLabel` | Default option label for the filter dropdown.                |
+| `param`    | Query-string parameter used for that filter.                 |
 
-| Property   | Purpose                                              |
-| ---------- | ---------------------------------------------------- |
-| `key`      | Internal camelCase key used by the JavaScript class. |
-| `name`     | Exact metadata field name from Greenhouse.           |
-| `label`    | Column/detail label shown in the UI.                 |
-| `allLabel` | Default option label for the filter dropdown.        |
-| `param`    | Query-string parameter used for that filter.         |
+## Demo metadata discovery
 
-Greenhouse metadata is arbitrary per board. The demo page can inspect a board and show the available metadata keys so you do not have to guess.
+The included `index.html` can inspect a Greenhouse board and generate `metaFields` automatically.
 
-### `debug`
+Demo flow:
 
-Enables lightweight console logging.
+1. Enter a board token, or load the page with `?boardtoken=acme`.
+2. Load the board.
+3. Review discovered metadata fields.
+4. Select fields to expose.
+5. Apply the selected fields.
+
+The selected board token and metadata fields are saved to `localStorage`.
+
+When `?boardtoken=` is used, the selected metadata fields are reset so the newly loaded board starts from a clean configuration.
+
+## Search
+
+Search matches job titles only.
 
 ```js
-debug: true
+searchableTitle: DomUtils.normalizeText(job.title || '')
 ```
 
-Useful while inspecting the API response, normalized jobs, generated filters, and current filter state.
+## Job detail views
 
-## Search behavior
+If the page URL includes `gh_jid`, the class loads a single job detail view.
 
-Search is intentionally simple. The current implementation searches job titles only.
+```text
+/jobs/?gh_jid=123456
+```
 
-That keeps the UI predictable. Searching full job descriptions can be noisy because job descriptions often contain boilerplate language, legal copy, benefits text, and repeated terms across many roles.
+### Custom detail rendering
+
+The default mode is:
+
+```js
+jobDetailRender: 'custom'
+```
+
+Custom job detail views include:
+
+* job title
+* back link
+* location link
+* configured metadata links
+* Greenhouse-hosted apply link, when `absolute_url` is available
+* job description content
+
+### Greenhouse iframe rendering
+
+To render the Greenhouse-hosted application iframe directly, use:
+
+```js
+jobDetailRender: 'iframe'
+```
+
+Iframe mode renders an iframe using the Greenhouse embed application URL for the selected job.
 
 ## Application forms
 
 This project does not render or submit Greenhouse application forms directly.
 
-The job detail view links back to the Greenhouse-hosted application URL when `absolute_url` is available. That keeps the custom UI focused on job discovery while leaving form validation, file uploads, anti-spam behavior, and submission handling to Greenhouse.
+In `custom` detail mode, apply actions link to the Greenhouse-hosted application URL returned by the Job Board API.
+
+In `iframe` detail mode, the Greenhouse-hosted application form is rendered in an iframe.
 
 ## Tracking
 
-If the page is loaded with a `gh_src` query parameter, the value is preserved on generated Greenhouse links.
-
-Example:
+If the page URL includes `gh_src`, generated links preserve that value.
 
 ```text
 /jobs/?gh_src=abc123
 ```
 
-Generated job detail and apply links will keep that tracking value.
+## Debug logging
 
-## Demo metadata discovery
+Enable logs with:
 
-The included `index.html` demo can:
+```js
+debug: true
+```
 
-1. accept a board token
-2. fetch the public job board data
-3. scan the returned jobs for metadata keys
-4. show those metadata keys as checkboxes
-5. save the selected fields to `localStorage`
-6. boot the job board using those selected fields
+Logged events include:
 
-This makes the project easier to test against different Greenhouse boards without editing JavaScript.
+* initialization
+* board load
+* job detail load
+* filter changes
 
-## Notes
+## Barebones template
 
-This is a front-end prototype/reference implementation. For production usage, review accessibility, error states, analytics, SEO requirements, styling, browser support, and any legal/compliance requirements around job postings.
+A minimal template can be used when you do not need the interactive metadata discovery page.
+
+```html
+<div id="grnhse_app"></div>
+
+<script src="greenhouse-jobs.js"></script>
+<script>
+	new GreenhouseJobs({
+		boardToken: 'YOUR_TOKEN',
+		root: '#grnhse_app',
+		jobsPath: '/jobs/',
+		jobDetailRender: 'custom',
+		metaFields: [
+			{
+				key: 'metaOne',
+				name: 'YOUR_META_FIELD_1',
+				label: 'Meta Field 1',
+				allLabel: 'All Meta Field 1',
+				param: 'm1'
+			}
+		]
+	}).init();
+</script>
+```
+
+## B
+
+The implementation uses modern browser APIs, including:
+
+* `fetch`
+* `URL`
+* `URLSearchParams`
+* `class`
+* `const` / `let`
+* spread syntax
+* template literals
+
+Transpile or polyfill as needed for older browsers.
+
+## Production notes
+
+Before using in production, review:
+
+* accessibility
+* empty/error states
+* loading states
+* analytics requirements
+* SEO requirements
+* styling and responsive behavior
+* Greenhouse metadata naming
+* legal/compliance requirements for job postings
 
 ## License
 

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Greenhouse Jobs</title>
+
+	<style>
+		body {
+			font-family: system-ui, sans-serif;
+			margin: 2rem;
+		}
+
+		#toolbar {
+			display: flex;
+			gap: 0.5rem;
+			margin-bottom: 1rem;
+		}
+
+		.heading,
+		.job {
+			display: grid;
+			grid-template-columns: 2fr 1fr 1fr 1fr;
+			gap: 1rem;
+			padding: 0.5rem 0;
+			border-bottom: 1px solid #ddd;
+		}
+
+		.heading {
+			font-weight: 700;
+		}
+
+		.no-results {
+			display: none;
+		}
+
+		.no-results.found-no {
+			display: block;
+		}
+
+		.greenhouse-iframe {
+			width: 100%;
+			min-height: 900px;
+			border: 0;
+		}
+	</style>
+</head>
+<body>
+	<h1>Jobs</h1>
+
+	<div id="grnhse_app"></div>
+
+	<script src="greenhouse-jobs.js"></script>
+	<script>
+		new GreenhouseJobs({
+			boardToken: 'YOUR_TOKEN',
+			root: '#grnhse_app',
+			jobsPath: '/jobs/',
+			jobDetailRender: 'custom', // custom | iframe
+			debug: true,
+			metaFields: [
+				{
+					key: 'metaOne',
+					name: 'YOUR_META_FIELD_1',
+					label: 'Meta Field 1',
+					allLabel: 'All Meta Field 1',
+					param: 'm1'
+				},
+				{
+					key: 'metaTwo',
+					name: 'YOUR_META_FIELD_2',
+					label: 'Meta Field 2',
+					allLabel: 'All Meta Field 2',
+					param: 'm2'
+				}
+			]
+		}).init();
+	</script>
+</body>
+</html>

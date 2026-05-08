@@ -10,6 +10,7 @@
  * 	boardToken: 'your-board-token',
  * 	root: '#grnhse_app',
  * 	jobsPath: '/jobs/',
+ * 	jobDetailRender: 'custom', // custom | iframe
  * 	metaFields: [
  * 		{
  * 			key: 'businessUnit',
@@ -108,6 +109,7 @@
 				boardToken: '',
 				root: '#grnhse_app',
 				jobsPath: '/jobs/',
+				jobDetailRender: 'custom',
 				debounceMs: 250,
 				debug: false,
 				metaFields: [],
@@ -175,6 +177,11 @@
 		}
 
 		async loadJobDetail(jobId) {
+			if (this.settings.jobDetailRender === 'iframe') {
+				this.renderGreenhouseIframe(jobId);
+				return;
+			}
+
 			try {
 				const url = this.getJobUrl(jobId);
 				const raw = await this.fetchJSON(url);
@@ -214,6 +221,40 @@
 
 		getJobUrl(jobId) {
 			return new URL(`https://boards-api.greenhouse.io/v1/boards/${this.settings.boardToken}/jobs/${encodeURIComponent(jobId)}?questions=true`);
+		}
+
+		renderGreenhouseIframe(jobId) {
+			const iframe = DomUtils.create('iframe', {
+				className: 'greenhouse-iframe',
+				src: this.getGreenhouseIframeUrl(jobId).toString(),
+				width: '100%',
+				frameborder: '0',
+				scrolling: 'yes',
+				title: 'Greenhouse application form'
+			});
+
+			iframe.style.minHeight = '900px';
+			iframe.style.border = '0';
+
+			this.log('iframe job detail', {
+				jobId,
+				src: iframe.src
+			});
+
+			this.root.replaceChildren(iframe);
+		}
+
+		getGreenhouseIframeUrl(jobId) {
+			const url = new URL('https://boards.greenhouse.io/embed/job_app');
+
+			url.searchParams.set('for', this.settings.boardToken);
+			url.searchParams.set('token', jobId);
+
+			if (this.params.get('gh_src')) {
+				url.searchParams.set('gh_src', DomUtils.stripText(this.params.get('gh_src')));
+			}
+
+			return url;
 		}
 
 		normalizeJob(job) {
